@@ -19,7 +19,7 @@ def get_config(protocol: ControlProvider, port: int, system_name: str) -> Contro
         host='127.0.0.1',
         port=port,
         system_name=system_name,
-        is_root=True,  # cannot easily test is_root=False without the registry service or a mock which creates the queues
+        is_root=True,  # see test_limited_user.py for is_root=False
     )
 
 

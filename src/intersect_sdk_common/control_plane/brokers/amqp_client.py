@@ -504,7 +504,8 @@ class AMQPClient(BrokerClient):
             queue=queue_name
             if persist
             else '',  # if we're transient, let the broker generate a name for us
-            passive=not self._is_root,
+            # persistent queues of nonroot users were already created by the registry service
+            passive=persist and not self._is_root,
             durable=persist,
             exclusive=not persist,  # transient queues can be exclusive
             callback=cb,

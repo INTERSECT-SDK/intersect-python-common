@@ -21,6 +21,7 @@ We follow [Common Changelog](https://common-changelog.org/) formatting for this 
 
 ### Fixed
 
+- Clients are able to create temporary AMQP queues if they don't use root credentials
 - Force ControlPlaneManager `disconnect()` command to stop hanging ([commit](https://github.com/INTERSECT-SDK/intersect-python-common/commit/6686d744af9bc38686a0fb5baf53270cd0308080) (Lance Drane))
 
 ## [0.9.6] - 2026-06-02
