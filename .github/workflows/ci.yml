@@ -67,7 +67,7 @@ jobs:
         image: "bitnamilegacy/rabbitmq:4.1"
         env:
           # space-delimited list of plugins
-          RABBITMQ_PLUGINS: "rabbitmq_mqtt"
+          RABBITMQ_PLUGINS: "rabbitmq_management rabbitmq_mqtt"
           RABBITMQ_USERNAME: "intersect_username"
           RABBITMQ_PASSWORD: "intersect_password"
           # misleading env name, this is needed to set "loopback_users.$USERNAME = false"
@@ -75,6 +75,7 @@ jobs:
         ports:
           - "1883:1883" # MQTT port
           - "5672:5672" # AMQP port
+          - "15672:15672" # management API
       minio:
         image: "bitnamilegacy/minio:2024.6.4"
         env:

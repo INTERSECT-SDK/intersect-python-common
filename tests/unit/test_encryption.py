@@ -28,6 +28,7 @@ def _pem(key, password: bytes | None = None) -> bytes:
 @pytest.mark.parametrize(
     'payload',
     [b'', b'null', b'{"a": 1}', 'ünïcode ✓'.encode(), bytes(range(256)) * 5000],
+    ids=['empty', 'null', 'json', 'unicode', 'large'],
 )
 def test_round_trip(payload: bytes) -> None:
     keys = IntersectKeyRing()

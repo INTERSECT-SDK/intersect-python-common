@@ -17,7 +17,9 @@ API = 'http://127.0.0.1:15672/api'
 @pytest.fixture
 def limited_user() -> Iterator[None]:
     http = urllib3.PoolManager(
-        headers=urllib3.make_headers(basic_auth='intersect_username:intersect_password')
+        headers=urllib3.make_headers(basic_auth='intersect_username:intersect_password'),
+        # the management API can take longer to start than the broker itself
+        retries=urllib3.Retry(total=8, backoff_factor=0.2),
     )
 
     def put(path: str, **body: object) -> None:
