@@ -25,6 +25,7 @@ from pydantic import AwareDatetime, BaseModel, Field, field_serializer
 from ...constants import SYSTEM_OF_SYSTEM_REGEX
 from ...core_definitions import (
     IntersectDataHandler,
+    IntersectEncryptionScheme,
 )
 from ...version import intersect_sdk_version_string
 
@@ -137,6 +138,28 @@ class UserspaceMessageHeaders(BaseModel):
     Primary control flow logic for Clients/Orchestrators in determining how to handle the message.
     """
 
+    encryption_scheme: Annotated[
+        IntersectEncryptionScheme,
+        Field(
+            'NONE',
+            description='How the payload is encrypted. A Service always responds with the scheme of the request, unless it was not able to decrypt the request.',
+        ),
+    ]
+    """
+    How the payload is encrypted. If the data is not directly in the payload, this applies to the stored data and not to the pointer.
+    """
+
+    requester_public_key: Annotated[
+        str | None,
+        Field(
+            None,
+            description='Public key which the Service uses to encrypt its response. Only needed on request messages which use encryption.',
+        ),
+    ]
+    """
+    Public key of whoever sent the request, needed if encryption_scheme is not NONE. Services do not set this on responses.
+    """
+
     # make sure all non-string fields are serialized into strings, even in Python code
 
     @field_serializer('message_id', 'request_id', 'campaign_id', mode='plain')
@@ -164,6 +187,8 @@ def create_userspace_message_headers(
     campaign_id: uuid.UUID,
     request_id: uuid.UUID,
     message_state: MessageState = 'COMPLETE',
+    encryption_scheme: IntersectEncryptionScheme = 'NONE',
+    requester_public_key: str | None = None,
 ) -> dict[str, str]:
     """Generate raw headers and write them into a generic data structure which can be handled by any broker protocol."""
     return UserspaceMessageHeaders(
@@ -177,7 +202,22 @@ def create_userspace_message_headers(
         operation_id=operation_id,
         data_handler=data_handler,
         message_state=message_state,
-    ).model_dump(by_alias=True)
+        encryption_scheme=encryption_scheme,
+        requester_public_key=requester_public_key,
+    ).model_dump(by_alias=True, exclude_none=True)
+
+
+def encryption_context(headers: UserspaceMessageHeaders | dict[str, str]) -> bytes:
+    """Get the 'context' argument for encrypting or decrypting the payload which belongs to these headers.
+
+    This ties the payload to one request, one operation, and one direction.
+    """
+    if isinstance(headers, UserspaceMessageHeaders):
+        headers = headers.model_dump(exclude_none=True)
+    return '|'.join(
+        headers[key]
+        for key in ('encryption_scheme', 'request_id', 'operation_id', 'source', 'destination')
+    ).encode()
 
 
 def validate_userspace_message_headers(raw_headers: dict[str, str]) -> UserspaceMessageHeaders:

@@ -19,7 +19,11 @@ if TYPE_CHECKING:
     )
     from .control_plane.control_plane_manager import ControlPlaneManager
     from .control_plane.definitions import MessageCallback
-    from .core_definitions import IntersectDataHandler, IntersectMimeType
+    from .core_definitions import (
+        IntersectDataHandler,
+        IntersectEncryptionScheme,
+        IntersectMimeType,
+    )
     from .data_plane.data_plane_manager import DataPlaneManager
     from .exceptions import (
         IntersectApplicationError,
@@ -43,6 +47,7 @@ __all__ = (
     'IntersectApplicationError',
     'IntersectConfig',
     'IntersectDataHandler',
+    'IntersectEncryptionScheme',
     'IntersectError',
     'IntersectMimeType',
     'IntersectSetupError',
@@ -64,6 +69,7 @@ __lazy_imports = {
     'ControlPlaneManager': '.control_plane.control_plane_manager',
     'MessageCallback': '.control_plane.definitions',
     'IntersectDataHandler': '.core_definitions',
+    'IntersectEncryptionScheme': '.core_definitions',
     'IntersectMimeType': '.core_definitions',
     'DataPlaneManager': '.data_plane.data_plane_manager',
     'IntersectApplicationError': '.exceptions',

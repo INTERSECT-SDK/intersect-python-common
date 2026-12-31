@@ -1,7 +1,7 @@
 """Core enumerations and structures used throughout INTERSECT, for both client and service."""
 
 from enum import Enum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -17,6 +17,13 @@ class IntersectDataHandler(Enum):
     MESSAGE = 'MESSAGE'
     MINIO = 'MINIO'
 
+
+IntersectEncryptionScheme = Literal['NONE', 'RSA_AES_2048']
+"""How the payload of a request and its response is encrypted. Headers are never encrypted.
+
+- NONE: no encryption (default)
+- RSA_AES_2048: AES-256-GCM, with keys exchanged through RSA (at least 2048 bits)
+"""
 
 IntersectMimeType = Annotated[str, Field(pattern=MIME_TYPE_REGEX)]
 """
