@@ -26,7 +26,13 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
 ]
-dependencies = ["pydantic>=2.7.0", "paho-mqtt>=2.1.0,<3.0.0", "pika>=1.3.2,<2.0.0", "minio>=7.2.3"]
+dependencies = [
+  "pydantic>=2.7.0",
+  "paho-mqtt>=2.1.0,<3.0.0",
+  "pika>=1.3.2,<2.0.0",
+  "minio>=7.2.3",
+  "cryptography>=46.0.4",
+]
 
 [project.urls]
 Homepage = "https://github.com/INTERSECT-SDK/intersect-python-common"

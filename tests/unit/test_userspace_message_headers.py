@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from intersect_sdk_common import IntersectDataHandler, intersect_sdk_version_string
 from intersect_sdk_common.control_plane.messages.userspace import (
     create_userspace_message_headers,
+    encryption_context,
     validate_userspace_message_headers,
 )
 
@@ -30,6 +31,8 @@ def test_valid_userspace_message_deserializes() -> None:
     # check defaults
     assert headers.data_handler == IntersectDataHandler.MESSAGE
     assert headers.message_state == 'COMPLETE'
+    assert headers.encryption_scheme == 'NONE'
+    assert headers.requester_public_key is None
     # check type serializations
     assert isinstance(headers.message_id, uuid.UUID)
     assert isinstance(headers.created_at, datetime.datetime)
@@ -86,11 +89,12 @@ def test_invalid_does_not_deserialize() -> None:
         'created_at': '2024-01-19T20:21:14.045591',
         'data_handler': 'COBOL',
         'message_state': 'I_AM_NOT_A_BOOLEAN',
+        'encryption_scheme': 'ROT13',
     }
     with pytest.raises(ValidationError) as err:
         validate_userspace_message_headers(raw_headers)
     errors = [{'type': e['type'], 'loc': e['loc']} for e in err.value.errors()]
-    assert len(errors) == 10
+    assert len(errors) == 11
     # value we have is a string, but not a UUID
     assert {'type': 'uuid_parsing', 'loc': ('message_id',)} in errors
     assert {'type': 'uuid_parsing', 'loc': ('request_id',)} in errors
@@ -106,6 +110,7 @@ def test_invalid_does_not_deserialize() -> None:
     # can't transpose these values into the enumerations
     assert {'type': 'enum', 'loc': ('data_handler',)} in errors
     assert {'type': 'literal_error', 'loc': ('message_state',)} in errors
+    assert {'type': 'literal_error', 'loc': ('encryption_scheme',)} in errors
 
 
 def test_create_userspace_message() -> None:
@@ -138,3 +143,31 @@ def test_create_userspace_message() -> None:
     assert msg['sdk_version'] == intersect_sdk_version_string
     assert msg['source'] == 'source'
     assert msg['destination'] == 'destination'
+    assert msg['encryption_scheme'] == 'NONE'
+    # headers can only be strings, so an absent key must be omitted instead of being None
+    assert 'requester_public_key' not in msg
+
+
+def test_create_encrypted_userspace_message() -> None:
+    common = {
+        'source': 'source',
+        'destination': 'destination',
+        'operation_id': 'operation',
+        'data_handler': IntersectDataHandler.MESSAGE,
+        'campaign_id': uuid.uuid4(),
+        'encryption_scheme': 'RSA_AES_2048',
+    }
+    request_id = uuid.uuid4()
+    msg = create_userspace_message_headers(
+        **common, request_id=request_id, requester_public_key='a2V5'
+    )
+    assert all(isinstance(value, str) for value in msg.values())
+    headers = validate_userspace_message_headers(msg)
+    assert headers.encryption_scheme == 'RSA_AES_2048'
+    assert headers.requester_public_key == 'a2V5'
+
+    # sender and recipient derive the same context, and it is unique per request
+    again = create_userspace_message_headers(**common, request_id=request_id)
+    other = create_userspace_message_headers(**common, request_id=uuid.uuid4())
+    assert encryption_context(msg) == encryption_context(again) == encryption_context(headers)
+    assert encryption_context(msg) != encryption_context(other)
